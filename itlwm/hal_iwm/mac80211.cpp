@@ -3451,6 +3451,18 @@ iwm_init_hw(struct iwm_softc *sc)
         goto err;
     }
     
+    /*
+     * Radio LED (on HP laptops it drives the airplane mode key light). Firmware with
+     * LED_CMD_SUPPORT (capability 88, e.g. 8265) needs LEDS_CMD (0x48), as Linux iwlwifi
+     * does; writing CSR_LED_REG has no effect there. Sent after each firmware start.
+     */
+    if (isset(sc->sc_enabled_capa, 88)) {
+        uint32_t on = htole32(1);
+        int lerr = iwm_send_cmd_pdu(sc, IWM_WIDE_ID(IWM_LONG_GROUP, 0x48),
+                                    IWM_CMD_ASYNC, sizeof(on), &on);
+        XYLog("%s: LED command sent (%d)\n", DEVNAME(sc), lerr);
+    }
+    
 err:
     iwm_nic_unlock(sc);
     return err;
